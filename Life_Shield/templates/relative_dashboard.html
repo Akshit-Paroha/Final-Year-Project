@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian Portal | LifeShield</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --ls-blue: #28328c;
+            --ls-teal: #00b5d1;
+            --bg-body: #f8fafc;
+            --sidebar-width: 260px;
+            --danger-red: #ef4444;
+            --success-green: #16a34a;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #fff;
+            height: 100vh;
+            position: fixed;
+            border-right: 1px solid #e2e8f0;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .brand-logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--ls-blue);
+            margin-bottom: 40px;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-menu { list-style: none; padding: 0; margin: 0; }
+        .nav-item { margin-bottom: 8px; }
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            text-decoration: none;
+            color: #64748b;
+            font-weight: 600;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        .nav-link-custom:hover, .nav-link-custom.active {
+            background: #f0f7ff;
+            color: var(--ls-blue);
+        }
+
+        .add-patient-btn {
+            background: var(--ls-blue);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: transform 0.2s ease;
+            margin-top: auto;
+        }
+        .add-patient-btn:hover { transform: translateY(-2px); color: white; opacity: 0.9; }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            width: calc(100% - var(--sidebar-width));
+            padding: 40px;
+        }
+
+        .glass-card {
+            background: #fff;
+            border-radius: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+            padding: 24px;
+            transition: box-shadow 0.3s ease;
+        }
+        .glass-card:hover { box-shadow: 0 8px 30px rgba(0,0,0,0.04); }
+
+        .vital-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+        .vital-value { font-size: 3.5rem; font-weight: 800; color: var(--ls-blue); line-height: 1; transition: color 0.3s ease; }
+        .unit { font-size: 1rem; color: #94a3b8; font-weight: 600; }
+        
+        @keyframes heartPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .pulse-icon { display: inline-block; animation: heartPulse 1s infinite; }
+
+        .status-pill {
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .map-box {
+            border-radius: 20px;
+            overflow: hidden;
+            height: 500px;
+            border: 1px solid #e2e8f0;
+            background: #e5e7eb;
+        }
+
+        .critical-alert {
+            background: #fff5f5 !important;
+            border: 2px solid var(--danger-red) !important;
+        }
+
+        @media (max-width: 992px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; width: 100%; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand-logo">LIFE<span style="color:var(--ls-teal)">SHIELD</span></div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="#" class="nav-link-custom active" onclick="showDashboard()">📊 Dashboard</a></li>
+            <li class="nav-item"><a href="#" class="nav-link-custom" onclick="showProfile()">👤 Profile</a></li>
+        </ul>
+
+        <button type="button" class="add-patient-btn" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+            ➕ Add New Patient
+        </button>
+        
+        <div class="mt-4 pt-4 border-top">
+            <a href="javascript:void(0)" id="logoutBtn" class="text-danger text-decoration-none fw-bold small">Logout Account</a>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <!-- Dashboard Section -->
+        <div id="dashboardSection">
+            <div class="d-flex justify-content-between align-items-center mb-5">
+                <div>
+                    <h3 class="fw-800 mb-0">Guardian Portal</h3>
+                    <p class="text-muted small mb-0">Hello, {{ session.get('user_name', 'Guardian') }}</p>
+                </div>
+                
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small fw-bold text-muted">Tracking:</span>
+                    <select class="form-select border-0 shadow-sm rounded-3 fw-bold text-primary" id="patientSelector" style="width: 250px;">
+                        <option>Select Patient</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <div class="glass-card" id="hrCard">
+                                <p class="vital-label mb-3">Heart Rate <span class="pulse-icon">❤️</span></p>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="vital-value" id="liveHR">--</span>
+                                    <span class="unit">BPM</span>
+                                </div>
+                                <small id="hrStatus" class="fw-700 mt-2 d-block text-muted">Waiting for sync...</small>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="glass-card" id="spo2Card">
+                                <p class="vital-label mb-3">Oxygen (SpO2) 💧</p>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="vital-value" id="liveSPO2">--</span>
+                                    <span class="unit">%</span>
+                                </div>
+                                <div class="progress mt-3" style="height: 8px; border-radius: 10px; background: #f1f5f9;">
+                                    <div class="progress-bar bg-ls-teal" id="spo2Bar" style="width: 0%; background-color: var(--ls-teal);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="glass-card h-100" id="locationCard">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Real-time Location</h5>
+                            <span id="statusBadge" class="status-pill" style="background: #f1f5f9; color: #64748b;">Syncing...</span>
+                        </div>
+                        <div class="map-box">
+                            <iframe id="mapIframe" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                        </div>
+                        <div class="p-3 bg-light rounded-4 mt-3 d-flex align-items-center gap-3">
+                            <span style="font-size: 1.2rem;">📍</span>
+                            <div class="small">
+                                <p class="mb-0 fw-bold">Device Location</p>
+                                <p class="mb-0 text-muted" id="currentAddress">Awaiting GPS signal...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Section -->
+        <div id="profileSection" style="display: none;">
+            <div class="glass-card">
+                <h3 class="fw-bold mb-4" style="color: var(--ls-blue);">My Profile</h3>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Name</label>
+                            <p class="form-control-plaintext">{{ session.get('user_name', 'Guardian') }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email</label>
+                            <p class="form-control-plaintext">{{ session.get('user_email', '') }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Phone</label>
+                            <p class="form-control-plaintext" id="profilePhone">Not set</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Linked Patients</label>
+                            <ul id="linkedPatientsList" class="list-group mt-2">
+                                <li class="list-group-item">Loading...</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Patient Modal -->
+    <div class="modal fade" id="addPatientModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0" style="border-radius: 24px; padding: 10px;">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-800">Link LifeShield Belt</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="linkForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Patient Name</label>
+                            <input type="text" id="newPatientName" class="form-control rounded-3 border-light bg-light" placeholder="e.g. John Doe" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Belt Device ID</label>
+                            <input type="text" id="newBeltId" class="form-control rounded-3 border-light bg-light" placeholder="e.g. LS-001" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-3 py-3 fw-bold mt-2" style="background: var(--ls-blue); border: none;">Activate Link</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentBeltId = "";
+        let patientsList = [];
+        let isEmergencyActive = false;
+        let updateInterval;
+
+        // Load all linked patients
+        async function loadPatients() {
+            try {
+                const response = await fetch('/get_guardian_patients');
+                const patients = await response.json();
+                
+                if (Array.isArray(patients)) {
+                    patientsList = patients;
+                    const selector = document.getElementById('patientSelector');
+                    selector.innerHTML = '<option value="">Select Patient</option>';
+                    
+                    patients.forEach(patient => {
+                        const option = document.createElement('option');
+                        option.value = patient.belt_id;
+                        option.textContent = `${patient.full_name} (${patient.belt_id})`;
+                        selector.appendChild(option);
+                    });
+                    
+                    if (patients.length > 0 && !currentBeltId) {
+                        currentBeltId = patients[0].belt_id;
+                        selector.value = currentBeltId;
+                        fetchLiveVitals();
+                        if (updateInterval) clearInterval(updateInterval);
+                        updateInterval = setInterval(fetchLiveVitals, 3000);
+                    }
+                }
+                
+                // Update profile section with linked patients
+                updateProfileSection();
+                
+            } catch (err) {
+                console.error("Error loading patients:", err);
+            }
+        }
+
+        // Update profile section
+        function updateProfileSection() {
+            const listEl = document.getElementById('linkedPatientsList');
+            if (patientsList.length === 0) {
+                listEl.innerHTML = '<li class="list-group-item text-muted">No patients linked yet. Click "Add New Patient" to link.</li>';
+                return;
+            }
+            listEl.innerHTML = patientsList.map(p => `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ${p.full_name}
+                    <span class="badge bg-primary rounded-pill">${p.belt_id}</span>
+                </li>
+            `).join('');
+        }
+
+        // Patient selector change handler
+        document.getElementById('patientSelector').addEventListener('change', function(e) {
+            currentBeltId = e.target.value;
+            if (currentBeltId) {
+                fetchLiveVitals();
+                if (updateInterval) clearInterval(updateInterval);
+                updateInterval = setInterval(fetchLiveVitals, 3000);
+            }
+        });
+
+        // Main Update Function
+        async function fetchLiveVitals() {
+            if (!currentBeltId) return;
+
+            try {
+                const response = await fetch(`/get_vitals/${currentBeltId}`);
+                if (!response.ok) throw new Error('Network error');
+                const data = await response.json();
+                
+                if (data.error) throw new Error(data.error);
+                updateUI(data);
+            } catch (err) {
+                console.error("Fetch Error:", err);
+                document.getElementById('hrStatus').innerHTML = "⚠️ Device Disconnected";
+                document.getElementById('liveHR').innerText = "--";
+                document.getElementById('liveSPO2').innerText = "--";
+                document.getElementById('statusBadge').innerHTML = "Offline";
+                document.getElementById('statusBadge').style.background = "#fee2e2";
+                document.getElementById('statusBadge').style.color = "#ef4444";
+            }
+        }
+
+        function updateUI(data) {
+            // Heart Rate
+            const hrEl = document.getElementById('liveHR');
+            const hrStatusEl = document.getElementById('hrStatus');
+            const hrValue = data.bpm || 0;
+            hrEl.innerText = hrValue;
+            
+            // HR Threshold Logic
+            if (hrValue > 100 && hrValue > 0) {
+                hrStatusEl.innerHTML = "⚠️ High Heart Rate!";
+                hrStatusEl.className = "fw-700 mt-2 d-block text-danger";
+                document.getElementById('hrCard').classList.add('critical-alert');
+            } else if (hrValue < 60 && hrValue > 0) {
+                hrStatusEl.innerHTML = "⚠️ Low Heart Rate";
+                hrStatusEl.className = "fw-700 mt-2 d-block text-warning";
+                document.getElementById('hrCard').classList.add('critical-alert');
+            } else if (hrValue === 0) {
+                hrStatusEl.innerHTML = "⏳ Waiting for device data...";
+                hrStatusEl.className = "fw-700 mt-2 d-block text-muted";
+                document.getElementById('hrCard').classList.remove('critical-alert');
+            } else {
+                hrStatusEl.innerHTML = "✅ Normal Vitals";
+                hrStatusEl.className = "fw-700 mt-2 d-block text-success";
+                document.getElementById('hrCard').classList.remove('critical-alert');
+            }
+
+            // Oxygen
+            const spo2Value = data.spo2 || 0;
+            document.getElementById('liveSPO2').innerText = spo2Value;
+            const bar = document.getElementById('spo2Bar');
+            bar.style.width = spo2Value + "%";
+            bar.className = `progress-bar ${spo2Value < 94 && spo2Value > 0 ? 'bg-danger' : 'bg-success'}`;
+            
+            if (spo2Value < 94 && spo2Value > 0) {
+                document.getElementById('spo2Card').classList.add('critical-alert');
+            } else {
+                document.getElementById('spo2Card').classList.remove('critical-alert');
+            }
+
+            // Emergency / Fall Logic
+            const badge = document.getElementById('statusBadge');
+            if (data.fallen == 1) {
+                badge.innerHTML = "🚨 FALL DETECTED!";
+                badge.style.background = "#fee2e2";
+                badge.style.color = "#ef4444";
+                triggerEmergency(data.latitude, data.longitude);
+                document.getElementById('locationCard').classList.add('critical-alert');
+            } else {
+                badge.innerHTML = "● Live Tracking Active";
+                badge.style.background = "#dcfce7";
+                badge.style.color = "#16a34a";
+                document.getElementById('locationCard').classList.remove('critical-alert');
+            }
+
+            // Location Update
+            if (data.latitude && data.longitude) {
+                const lat = parseFloat(data.latitude);
+                const lng = parseFloat(data.longitude);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    const patient = patientsList.find(p => p.belt_id === currentBeltId);
+                    const patientName = patient ? patient.full_name : 'Patient';
+                    document.getElementById('currentAddress').innerHTML = `📍 ${patientName}<br>Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}<br><small class="text-muted">Last updated: ${new Date().toLocaleTimeString()}</small>`;
+                    
+                    // Fixed Google Maps Embed URL
+                    const mapUrl = `https://www.google.com/maps?q=${lat},${lng}&z=15&output=embed`;
+                    const iframe = document.getElementById('mapIframe');
+                    if (iframe.src !== mapUrl) {
+                        iframe.src = mapUrl;
+                    }
+                }
+            }
+        }
+
+        function triggerEmergency(lat, lng) {
+            if (isEmergencyActive) return;
+            isEmergencyActive = true;
+            
+            const patient = patientsList.find(p => p.belt_id === currentBeltId);
+            const patientName = patient ? patient.full_name : 'Patient';
+            
+            // Play alert sound (optional - uncomment if you have sound file)
+            // new Audio('/static/sounds/alert.mp3').play().catch(e => console.log('Audio not supported'));
+            
+            Swal.fire({
+                title: '🚨 FALL DETECTED!',
+                html: `<strong>${patientName}</strong> has experienced a possible fall.<br><br>Immediate attention required!`,
+                icon: 'error',
+                showCancelButton: true,
+                confirmButtonText: '📍 Open Location',
+                confirmButtonColor: '#ef4444',
+                cancelButtonText: 'Dismiss',
+                allowOutsideClick: false
+            }).then((result) => {
+                if (result.isConfirmed && lat && lng) {
+                    window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+                }
+                setTimeout(() => { isEmergencyActive = false; }, 5000);
+            });
+        }
+
+        // Link Form Handler
+        document.getElementById('linkForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Linking...";
+            btn.disabled = true;
+
+            const payload = {
+                belt_id: document.getElementById('newBeltId').value,
+                patient_name: document.getElementById('newPatientName').value,
+                relation: "Guardian"
+            };
+
+            try {
+                const res = await fetch('/link_patient', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if(data.status === 'success') {
+                    Swal.fire('Success!', 'Patient linked successfully!', 'success').then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', data.message || 'Patient not found', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Connection failed. Please try again.', 'error');
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        // Navigation Functions
+        function showDashboard() {
+            document.getElementById('dashboardSection').style.display = 'block';
+            document.getElementById('profileSection').style.display = 'none';
+            document.querySelectorAll('.nav-link-custom').forEach(link => link.classList.remove('active'));
+            event.target.classList.add('active');
+            if (currentBeltId) {
+                fetchLiveVitals();
+                if (!updateInterval) {
+                    updateInterval = setInterval(fetchLiveVitals, 3000);
+                }
+            }
+        }
+
+        function showProfile() {
+            document.getElementById('dashboardSection').style.display = 'none';
+            document.getElementById('profileSection').style.display = 'block';
+            document.querySelectorAll('.nav-link-custom').forEach(link => link.classList.remove('active'));
+            event.target.classList.add('active');
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+        }
+
+        // Logout Handler
+        document.getElementById('logoutBtn').onclick = (e) => {
+            e.preventDefault();
+            Swal.fire({
+                title: 'Logout?',
+                text: "Are you sure you want to exit?",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#28328c',
+                confirmButtonText: 'Yes, Logout'
+            }).then((r) => { if(r.isConfirmed) window.location.href = '/logout'; });
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPatients();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | LifeShield</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --primary: #00b5d1;
+            --dark-blue: #28328c;
+            --bg: #f8fafc;
+            --border: #e2e8f0;
+        }
+        body { background-color: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; }
+        .navbar { background: #fff; padding: 15px 10%; border-bottom: 1px solid var(--border); }
+        .brand { font-size: 1.4rem; font-weight: 800; color: var(--dark-blue); text-decoration: none; }
+        .brand span { color: var(--primary); }
+        .tab-container { background: #fff; display: flex; justify-content: center; border-bottom: 1px solid var(--border); margin-bottom: 30px; }
+        .tab { padding: 15px 25px; color: var(--text-muted); font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .main-content { display: flex; align-items: center; justify-content: center; gap: 80px; padding: 40px 10%; min-height: 80vh; }
+        .form-wrapper { flex: 1; max-width: 480px; width: 100%; }
+        .user-selector { display: flex; background: #f1f5f9; padding: 5px; border-radius: 12px; margin-bottom: 30px; }
+        .user-selector button { flex: 1; border: none; padding: 10px; border-radius: 9px; font-weight: 700; cursor: pointer; background: none; }
+        .user-selector button.btn-active { background: #fff; color: var(--dark-blue); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 18px; }
+        .form-label { font-size: 0.85rem; color: #475569; font-weight: 600; margin-bottom: 6px; display: block; }
+        .form-control { background: #fff; border: 1.5px solid var(--border); padding: 12px 15px; border-radius: 12px; width: 100%; }
+        .hidden { display: none; }
+        .btn-submit { background: var(--dark-blue); color: #fff; border: none; padding: 15px; width: 100%; border-radius: 12px; font-weight: 700; font-size: 1rem; margin-top: 15px; cursor: pointer; }
+        .btn-submit:hover { transform: translateY(-2px); }
+        .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <nav class="navbar"><a href="/" class="brand">LIFESHIELD</a></nav>
+    <div class="tab-container">
+        <a href="/login" class="tab">Login</a>
+        <a href="/register/patient" class="tab active">Register</a>
+    </div>
+
+    <div class="main-content">
+        <div class="form-wrapper">
+            <div class="user-selector">
+                <button type="button" id="btnPatient" class="btn-active" onclick="toggleForm('patient')">Patient</button>
+                <button type="button" id="btnGuardian" class="" onclick="toggleForm('guardian')">Guardian</button>
+            </div>
+
+            <!-- SIMPLE FORM - NO JAVASCRIPT SUBMISSION -->
+            <form id="registerForm" method="POST" action="/register/patient" onsubmit="return validateForm()">
+                <input type="hidden" name="latitude" id="lat_input" value="19.0760">
+                <input type="hidden" name="longitude" id="long_input" value="72.8777">
+
+                <!-- PATIENT FIELDS (Visible by default) -->
+                <div id="patientFields">
+                    <div class="form-group">
+                        <label class="form-label">Belt ID / Patient ID</label>
+                        <input type="text" name="patient_id" class="form-control" placeholder="LS-XXXX-XXXX">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="Enter full name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="email@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Create password">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Medical Condition</label>
+                        <textarea name="medical_condition" class="form-control" rows="2" placeholder="e.g. Heart Patient, Asthma"></textarea>
+                    </div>
+                    <div id="rel-container">
+                        <div class="form-group">
+                            <label class="form-label">Emergency Contact Name</label>
+                            <input type="text" name="rel_name[]" class="form-control" placeholder="Name">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Emergency Contact Phone</label>
+                            <input type="tel" name="rel_phone[]" class="form-control" placeholder="Phone">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GUARDIAN FIELDS (Hidden by default) -->
+                <div id="guardianFields" class="hidden">
+                    <div class="form-group">
+                        <label class="form-label">Guardian Full Name *</label>
+                        <input type="text" name="g_full_name" id="g_full_name" class="form-control" placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address *</label>
+                        <input type="email" name="g_email" id="g_email" class="form-control" placeholder="email@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mobile Number *</label>
+                        <input type="tel" name="g_phone" id="g_phone" class="form-control" placeholder="9876543210">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password *</label>
+                        <input type="password" name="g_password" id="g_password" class="form-control" placeholder="Create password (min 6 characters)">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Link Patient ID (Optional)</label>
+                        <input type="text" name="g_patient_id" class="form-control" placeholder="LS-XXXX-XXXX">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-submit">Register Now</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simple toggle function
+        function toggleForm(type) {
+            const pFields = document.getElementById('patientFields');
+            const gFields = document.getElementById('guardianFields');
+            const btnPatient = document.getElementById('btnPatient');
+            const btnGuardian = document.getElementById('btnGuardian');
+            const form = document.getElementById('registerForm');
+            
+            if(type === 'patient') {
+                pFields.classList.remove('hidden');
+                gFields.classList.add('hidden');
+                btnPatient.classList.add('btn-active');
+                btnGuardian.classList.remove('btn-active');
+                form.action = "/register/patient";
+            } else {
+                pFields.classList.add('hidden');
+                gFields.classList.remove('hidden');
+                btnGuardian.classList.add('btn-active');
+                btnPatient.classList.remove('btn-active');
+                form.action = "/register/guardian";
+            }
+        }
+
+        // Auto-detect which tab to show based on URL
+        window.addEventListener('DOMContentLoaded', function() {
+            if (window.location.pathname.includes('guardian')) {
+                toggleForm('guardian');
+            } else {
+                toggleForm('patient');
+            }
+        });
+
+        // Simple validation function
+        function validateForm() {
+            const userType = document.getElementById('registerForm').action.includes('patient') ? 'patient' : 'guardian';
+
+            if (userType === 'patient') {
+                const beltId = document.querySelector('[name="patient_id"]').value.trim();
+                const name   = document.querySelector('[name="full_name"]').value.trim();
+                const email  = document.querySelector('[name="email"]').value.trim();
+                const pass   = document.querySelector('[name="password"]').value.trim();
+
+                if (!beltId || !name || !email || !pass) {
+                    alert('Please fill in Belt ID, Full Name, Email and Password!');
+                    return false;
+                }
+                if (pass.length < 6) {
+                    alert('Password must be at least 6 characters!');
+                    return false;
+                }
+            }
+            
+            if (userType === 'guardian') {
+                const name = document.getElementById('g_full_name').value.trim();
+                const email = document.getElementById('g_email').value.trim();
+                const phone = document.getElementById('g_phone').value.trim();
+                const password = document.getElementById('g_password').value.trim();
+                
+                if (!name || !email || !phone || !password) {
+                    alert('Please fill in all required fields!');
+                    return false;
+                }
+                
+                if (password.length < 6) {
+                    alert('Password must be at least 6 characters long!');
+                    return false;
+                }
+                
+                if (phone.length < 10) {
+                    alert('Please enter a valid phone number (at least 10 digits)!');
+                    return false;
+                }
+            }
+            
+            // Show loading
+            document.getElementById('submitBtn').innerHTML = 'Registering...';
+            document.getElementById('submitBtn').disabled = true;
+            
+            return true;
+        }
+    </script>
+</body>
+</html>
